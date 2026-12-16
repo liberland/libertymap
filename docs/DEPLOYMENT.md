@@ -1,30 +1,25 @@
 # Publishing LibertyMap
 
-## Status (2026-12-14)
+## Where it lives
 
-- Source lives in `liberland/site/libertymap/` (house convention: build in this monorepo first, move to its own repo and hosting later).
-- Intended target: `liberlandlimited/libertymap` on GitHub Pages at `https://liberlandlimited.github.io/libertymap/` (or a custom domain + `/libertymap/`).
-- Live hosting for now: this repo's Pages site at `/libertymap/` (see below).
-- The own repository could **not** be verified from the build session (no access / may not exist). Nothing was created, pushed or deployed; DNS, CNAME and the existing `liberland/site` Pages deployment are untouched.
-- Verified locally before deploy: `npm run build && npm run serve` serves the production build under `/libertymap/`, and the Playwright suite runs against exactly that.
+- Source: `liberland/libertymap` (this repository). It was moved out of `liberland/site/libertymap/` with its history on 2026-12-16.
+- Live site: **https://libertymap.ll.land/**, served by GitHub Pages from this repository.
+- The old address `https://liberlandlimited.com/libertymap/` only redirects here, from the `liberland/site` Pages workflow.
 
-## Why it works under /libertymap/
+## How it deploys
 
-- `vite.config.ts` uses `base: './'`, so every asset URL is relative to `index.html`.
-- Routing is in the URL hash (`/libertymap/#/CZE/rule-of-law`), so a refresh always requests `/libertymap/` and GitHub Pages needs no 404 rewrite.
+`.github/workflows/pages.yml` runs on every push to `main`: `npm ci`, data validation, unit tests, build, then publishes `dist/` to GitHub Pages.
 
-## Option A — own repository (intended)
+- Repository **Settings → Pages → Source: GitHub Actions**, custom domain `libertymap.ll.land`, Enforce HTTPS.
+- DNS: `libertymap.ll.land  CNAME  liberland.github.io.` in the `ll.land` zone (same as votula, fasto, christmas, anniversary).
+- `libertymap.ai` was not registered at the time of the move. To use it later: register it, point it at GitHub Pages (apex A/AAAA records to GitHub's Pages IPs, `www` CNAME to `liberland.github.io`), and change the custom domain in Settings → Pages.
 
-1. Create `liberlandlimited/libertymap` (someone with org rights).
-2. Copy this folder's contents to the repo root (history optional: `git subtree split --prefix=libertymap`).
-3. Add `.github/workflows/pages.yml` from [`pages-workflow.yml`](pages-workflow.yml) in this folder.
-4. Repo **Settings → Pages → Source: GitHub Actions**.
-5. Push to `main`. The site appears at `https://liberlandlimited.github.io/libertymap/`.
+## Why the same build works anywhere
 
-## Current hosting — this monorepo's Pages site
-
-`.github/workflows/deploy-pages.yml` builds LibertyMap (validate data, unit tests, build) and copies `libertymap/dist` to `_site/libertymap`, so it is served at `https://liberlandlimited.com/libertymap/` after each merge to `master`, like `/saw`. Option A below moves it to its own repository later.
+- `vite.config.ts` uses `base: './'`, so every asset URL is relative to `index.html` (root domain or any sub-path).
+- Routing is in the URL hash (`/#/CZE/rule-of-law`), so a refresh always requests `/` and GitHub Pages needs no 404 rewrite.
+- `npm run build && npm run serve` still serves the build under `/libertymap/` locally, and the Playwright suite runs against that, which also proves sub-path safety.
 
 ## Mailing list
 
-Set repository variable `VITE_SIGNUP_ENDPOINT` (or `VITE_SIGNUP_EMAIL`) and pass it to the build step; see README.
+Set repository variable `VITE_SIGNUP_ENDPOINT` (or `VITE_SIGNUP_EMAIL`); the workflow passes it to the build. See README.
