@@ -1,172 +1,184 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { PILOT_ISO3, hasVerifiedData, indicatorById, latest, layerById, layers, manifest, reformFor, sources } from './data'
-import { rampColour, rampT } from './engine/colour'
-import { dictionaries, fmtNumber, I18n, type Lang } from './i18n'
-import { formatHash, parseHash, type Route } from './route'
-import type { LayerId } from './schema'
-import { WorldMap, countries, countryName } from './components/WorldMap'
-import { CountryPanel } from './components/CountryPanel'
-import { ReformCard } from './components/ReformCard'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { data, manifest } from './data'
+import { fillFor } from './engine/colour'
+import { countryNameIn, dictionaries, fmtDate, fmtDayMonth, LANG_LABEL, LANG_NAME, LANGS, I18n, type Lang } from './i18n'
+import { LEVEL_COLOURS, NO_DATA_COLOUR, RANKING_LAW_MIN, WEAK_LAW_BELOW, dayToDate, level, metricById, taxFreedomDay } from './metrics'
+import { Globe, countries, englishName } from './components/Globe'
+import { CountryCard, YearBar } from './components/CountryCard'
 import { Countdown } from './components/Countdown'
-import { Signup } from './components/Signup'
+import shield from './assets/liberland-shield.png'
+import danube from './assets/liberland-danube.jpg'
+import liberlandMap from './assets/liberland-gornja-siga-map.jpg'
+
+const EXP = metricById('exp')
 
 const initialLang = (): Lang => {
   const q = new URLSearchParams(location.search).get('lang')
-  if (q === 'cs' || q === 'en') return q
-  const s = localStorage.getItem('libertymap.lang')
-  return s === 'cs' ? 'cs' : 'en'
+  const s = q ?? localStorage.getItem('libertymap.lang')
+  return (LANGS as readonly string[]).includes(s ?? '') ? (s as Lang) : 'en'
 }
+// Hash routing (#/CZE) so a country link survives a refresh on any static host and sub-path.
+const parseHash = (h: string) => { const m = h.match(/^#\/?([A-Za-z]{3})\b/); return m && countries.some((c) => c.id === m[1].toUpperCase()) ? m[1].toUpperCase() : null }
+const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 export default function App() {
-  const [route, setRoute] = useState<Route>(() => parseHash(location.hash))
   const [lang, setLangState] = useState<Lang>(initialLang)
-  const [view, setView] = useState<'world' | 'europe'>('europe')
-  const [mapOpen, setMapOpen] = useState(true)
+  const [selected, setSelected] = useState<string | null>(() => parseHash(location.hash))
+  const [query, setQuery] = useState('')
+  const panel = useRef<HTMLDivElement>(null)
   const t = dictionaries[lang]
 
   useEffect(() => {
-    const onHash = () => setRoute(parseHash(location.hash))
+    const onHash = () => setSelected(parseHash(location.hash))
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  useEffect(() => { document.documentElement.lang = lang }, [lang])
+  useEffect(() => { document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : lang === 'zh' ? 'zh-Hans' : lang; document.title = `LibertyMap · ${t.tfd}` }, [lang, t])
 
   const setLang = (l: Lang) => { setLangState(l); localStorage.setItem('libertymap.lang', l) }
-  const go = useCallback((r: Route) => {
-    const h = formatHash(r)
-    if (location.hash !== h) location.hash = h
-    setRoute(r)
+  const nameOf = useCallback((iso3: string) => countryNameIn(lang, data[iso3]?.iso2, englishName(iso3)), [lang])
+  const select = useCallback((iso3: string | null) => {
+    setSelected(iso3)
+    setQuery('')
+    history.replaceState(null, '', iso3 ? `#/${iso3}` : location.pathname + location.search)
+    // On narrow screens the card sits under the globe: bring it into view.
+    if (iso3 && matchMedia('(max-width: 959px)').matches) requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }))
   }, [])
-  const select = (iso3: string) => {
-    go({ ...route, iso3 })
-    if (PILOT_ISO3.includes(iso3 as never)) setView('europe')
-    requestAnimationFrame(() => document.getElementById('panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+
+  const dateOf = (iso3: string) => { const c = data[iso3]?.exp; return c ? fmtDayMonth(dayToDate(taxFreedomDay(c.v)), lang) : null }
+  const fill = useCallback((iso3: string) => fillFor(data[iso3]?.exp?.v, EXP), [])
+  const label = useCallback((iso3: string) => `${nameOf(iso3)} · ${dateOf(iso3) ?? t.noData}`, [nameOf, t, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ranked = useMemo(() => Object.keys(data).filter((i) => data[i].exp && (data[i].rl?.v ?? 0) >= RANKING_LAW_MIN).sort((a, b) => data[a].exp!.v - data[b].exp!.v), [])
+  const hatched = useMemo(() => new Set(Object.keys(data).filter((i) => data[i].rl && data[i].rl!.v < WEAK_LAW_BELOW)), [])
+  const matches = useMemo(() => {
+    const q = fold(query.trim())
+    if (!q) return []
+    return countries.map((c) => ({ id: c.id, name: nameOf(c.id) })).filter((c) => fold(c.name).includes(q) || c.id.toLowerCase() === q).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 6)
+  }, [query, nameOf])
+
+  const Row = ({ iso3 }: { iso3: string }) => {
+    const c = data[iso3].exp!
+    const day = taxFreedomDay(c.v)
+    return (
+      <li>
+        <button className="row" onClick={() => select(iso3)} data-country={iso3}>
+          <span className="row-rank">{ranked.indexOf(iso3) + 1}</span>
+          <span className="row-name">{nameOf(iso3)}</span>
+          <span className="row-date">{fmtDayMonth(dayToDate(day), lang)}</span>
+          <YearBar day={day} lvl={level(c.v, EXP)} compact />
+        </button>
+      </li>
+    )
   }
-  const setLayer = (layer: LayerId) => go({ ...route, layer })
-
-  const layer = layerById(route.layer)
-  const primary = layer.primaryIndicator ? indicatorById(layer.primaryIndicator)! : null
-  const fillFor = useCallback((iso3: string) => {
-    if (!primary) return null
-    const o = latest(iso3, primary.id)
-    if (!o || o.value === null) return null
-    return rampColour(rampT(o.value, primary.scale.min, primary.scale.max))
-  }, [primary])
-  const labelFor = useCallback((iso3: string) => {
-    const name = countryName(iso3)
-    if (!primary) return `${name}: ${t.noVerifiedData}`
-    const o = latest(iso3, primary.id)
-    if (!o || o.value === null) return `${name}: ${t.noVerifiedData}`
-    return `${name}: ${primary.name} ${fmtNumber(o.value, lang, 1)} ${primary.unit} (${o.year})`
-  }, [primary, t, lang])
-  const legendYear = useMemo(() => {
-    if (!primary) return null
-    const ys = PILOT_ISO3.map((i) => latest(i, primary.id)?.year).filter(Boolean) as number[]
-    return ys.length ? Math.max(...ys) : null
-  }, [primary])
-
-  const others = useMemo(() => countries.filter((c) => !PILOT_ISO3.includes(c.id as never)).sort((a, b) => a.properties.name.localeCompare(b.properties.name)), [])
-  const reform = route.iso3 ? reformFor(route.iso3) : undefined
 
   return (
     <I18n.Provider value={{ t, lang, setLang }}>
-      <a className="skip" href="#panel">{t.skip}</a>
-      <header className="top">
-        <div className="wrap top-row">
-          <a className="brand" href={formatHash({ iso3: null, layer: route.layer })}>Liberty<span>Map</span><sup>v0.1</sup></a>
-          <button className="lang" onClick={() => setLang(t.langCode as Lang)} lang={t.langCode}>{t.lang}</button>
+      <a className="skip" href="#explore">{t.skip}</a>
+      <header className="nav" data-theme="dark">
+        <div className="wrap nav-row">
+          <a className="brand" href="#" onClick={(e) => { e.preventDefault(); select(null) }}>
+            <img src={shield} alt="" width="19" height="26" />
+            <span>LibertyMap</span>
+            <span className="tag">{t.prototype}</span>
+          </a>
+          <nav className="langs" aria-label={t.languages}>
+            {LANGS.map((l) => (
+              <button key={l} lang={l === 'sr' ? 'sr-Latn' : l} className={l === lang ? 'on' : ''} aria-pressed={l === lang} title={LANG_NAME[l]} aria-label={LANG_NAME[l]} onClick={() => setLang(l)}>{LANG_LABEL[l]}</button>
+            ))}
+          </nav>
         </div>
       </header>
+      <div className="band"><div className="wrap"><Countdown variant="band" /></div></div>
 
       <main>
-        <section className="hero wrap">
-          <div>
-            <p className="kicker"><span className="rule" />LibertyMap</p>
-            <h1>{t.tagline}</h1>
-            <p className="lede">{t.intro}</p>
-          </div>
-          <Countdown />
-        </section>
-
-        <section className="wrap controls" aria-label={t.layersLabel}>
-          <div className="layer-tabs" role="radiogroup" aria-label={t.layersLabel}>
-            {layers.map((l) => (
-              <button key={l.id} role="radio" aria-checked={l.id === route.layer} className={`tab${l.id === route.layer ? ' on' : ''}`} onClick={() => setLayer(l.id)} data-layer={l.id}>
-                {t.layer[l.id]}
-                {l.status === 'no-verified-data' && <small> · {t.noVerifiedData}</small>}
-              </button>
-            ))}
-          </div>
-
-          <div className="pickers">
-            <fieldset>
-              <legend>{t.pilotCountries}</legend>
-              <div className="pilot-list">
-                {PILOT_ISO3.map((iso) => (
-                  <button key={iso} className={`pill${route.iso3 === iso ? ' on' : ''}`} aria-pressed={route.iso3 === iso} onClick={() => select(iso)} data-country={iso}>
-                    {countryName(iso)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <label className="other">
-              <span>{t.otherCountry}</span>
-              <select value={route.iso3 && !PILOT_ISO3.includes(route.iso3 as never) ? route.iso3 : ''} onChange={(e) => e.target.value && select(e.target.value)}>
-                <option value="">{t.otherCountryPlaceholder}</option>
-                {others.map((c) => <option key={c.id} value={c.id}>{c.properties.name}{hasVerifiedData(c.id) ? '' : ` — ${t.noVerifiedData}`}</option>)}
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section className="wrap map-wrap" aria-label={t.mapHeading}>
-          <div className="map-tools">
-            <div className="seg">
-              <button className={view === 'europe' ? 'on' : ''} onClick={() => setView('europe')} aria-pressed={view === 'europe'}>{t.viewEurope}</button>
-              <button className={view === 'world' ? 'on' : ''} onClick={() => setView('world')} aria-pressed={view === 'world'}>{t.viewWorld}</button>
+        <section className="hero" id="explore" data-theme="dark">
+          <div className="wrap">
+            <div className="hero-text">
+              <p className="kicker">{t.heroKicker}</p>
+              <h1>{t.heroTitle}</h1>
+              <p className="lead">{t.heroLead}</p>
             </div>
-            <button className="btn ghost small map-toggle" onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>{mapOpen ? t.hideMap : t.showMap}</button>
-          </div>
-          {mapOpen && <WorldMap selected={route.iso3} view={view} fillFor={fillFor} labelFor={labelFor} onSelect={select} />}
-          <div className="legend" data-testid="legend">
-            {primary ? (
-              <>
-                <p className="legend-title"><strong>{primary.name}</strong> · {primary.unit} · {t.legendYear}: {legendYear} · {sources.find((s) => s.id === primary.source)?.publisher}</p>
-                <div className="ramp-row">
-                  <span>{primary.scale.min}</span><span className="ramp" aria-hidden="true" /><span>{primary.scale.max}</span>
-                  <span className="sw nodata" aria-hidden="true" /> <span>{t.legendNoData}</span>
+            <div className="explore">
+              <div className="globe-col">
+                <Globe selected={selected} fillFor={fill} hatched={hatched} labelFor={label} onSelect={select} />
+                <div className="legend" data-testid="legend">
+                  <p className="label">{t.tfd}</p>
+                  <ol>
+                    {t.months.map((m, i) => <li key={m}><span className="sw" style={{ background: LEVEL_COLOURS[4 - i] }} />{m}</li>)}
+                    <li><span className="sw" style={{ background: NO_DATA_COLOUR }} />{t.noData}</li>
+                    <li><span className="sw hatch-sw" />{t.weakLaw}</li>
+                  </ol>
+                  <p className="notice" data-testid="weak-law-note">{t.weakLawNote}</p>
                 </div>
-              </>
-            ) : (
-              <div className="ramp-row"><span className="sw nodata" aria-hidden="true" /> <span>{t.legendNoData}. {layer.id === 'liberland-footprint' ? layer.note : t.legendNoIndicator}</span></div>
-            )}
+              </div>
+              <div className="panel" ref={panel}>
+                <div className="search">
+                  <label htmlFor="q" className="label">{t.search}</label>
+                  <input id="q" type="search" value={query} placeholder={t.searchPlaceholder} autoComplete="off"
+                    onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && matches[0]) select(matches[0].id) }} />
+                  {query.trim() && (
+                    <ul className="matches">
+                      {matches.length ? matches.map((m) => <li key={m.id}><button onClick={() => select(m.id)}>{m.name}<span>{dateOf(m.id) ?? t.noData}</span></button></li>) : <li className="none">{t.searchNone}</li>}
+                    </ul>
+                  )}
+                </div>
+                {selected ? (
+                  <CountryCard key={selected} iso3={selected} name={nameOf(selected)} onBack={() => select(null)} />
+                ) : (
+                  <div className="ranking" data-testid="ranking">
+                    <h2 className="label">{t.earliest}</h2>
+                    <p className="ranking-note">{t.rankingNote}</p>
+                    <ol>{ranked.slice(0, 8).map((i) => <Row key={i} iso3={i} />)}</ol>
+                    <h2 className="label">{t.latest}</h2>
+                    <ol>{ranked.slice(-4).map((i) => <Row key={i} iso3={i} />)}</ol>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </section>
 
-        <section id="panel" className="wrap panel" tabIndex={-1} aria-label={t.countryPanel}>
-          <p className="kicker"><span className="rule" />{t.countryPanel} · {t.layer[route.layer]}</p>
-          {route.iso3 ? <CountryPanel key={route.iso3 + route.layer} iso3={route.iso3} name={countryName(route.iso3)} layer={route.layer} /> : <p className="prompt">{t.selectPrompt}</p>}
+        <section className="idea" data-theme="light">
+          <div className="wrap idea-grid">
+            <figure className="video" data-testid="video-placeholder">
+              <img src={danube} alt={t.videoAlt} width="1280" height="720" loading="lazy" />
+              <figcaption><span className="play" aria-hidden="true" />{t.videoLabel}</figcaption>
+            </figure>
+            <div>
+              <p className="kicker">{t.ideaKicker}</p>
+              <h2>{t.ideaTitle}</h2>
+              <ol className="steps">
+                {t.steps.map(([h, p], i) => <li key={h}><span className="step-n">{String(i + 1).padStart(2, '0')}</span><div><h3>{h}</h3><p>{p}</p></div></li>)}
+              </ol>
+            </div>
+          </div>
         </section>
 
-        {route.iso3 && hasVerifiedData(route.iso3) && (
-          <section className="wrap" aria-label={t.reformHeading}>
-            {reform ? <ReformCard reform={reform} /> : <p className="reform-none" data-testid="reform-none"><span className="kicker">{t.reformHeading}</span> {t.reformNone}</p>}
-          </section>
-        )}
-
-        <section className="wrap signup-wrap"><Signup /></section>
+        <section className="davos" data-theme="dark">
+          <div className="wrap davos-grid">
+            <figure>
+              <img src={liberlandMap} alt={t.davosAlt} width="880" height="698" loading="lazy" />
+              <figcaption>{t.davosCaption}</figcaption>
+            </figure>
+            <div>
+              <p className="kicker">{t.davosKicker}</p>
+              <h2>{t.davosTitle}</h2>
+              <p className="lead">{t.davosText}</p>
+              <Countdown variant="big" />
+            </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="foot">
+      <footer className="foot" data-theme="dark">
         <div className="wrap">
-          <h2>{t.footerSources}</h2>
-          <ul className="src-list">
-            {sources.map((s) => (
-              <li key={s.id}><a href={s.datasetUrl} target="_blank" rel="noopener noreferrer">{s.publisher} — {s.title}</a> <span className="small">({s.license})</span></li>
-            ))}
-          </ul>
-          <p className="small">{t.snapshot}: {manifest.retrievedAt.slice(0, 10)} · {t.importer} {manifest.importerVersion}</p>
-          <p className="small">{t.footerDisclaimer}</p>
+          <details>
+            <summary>{t.aboutData}</summary>
+            <p>{t.aboutText(fmtDate(manifest.retrievedAt.slice(0, 10), lang))}</p>
+            <p>{t.method}</p>
+          </details>
+          <p className="small">{t.disclaimer}</p>
         </div>
       </footer>
     </I18n.Provider>

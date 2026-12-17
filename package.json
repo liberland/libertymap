@@ -1,9 +1,9 @@
 {
   "name": "libertymap",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "LibertyMap v0.1 — sourced country indicators, layers and one reform calculator (static, no backend).",
+  "description": "LibertyMap v0.2 — Tax Freedom Day globe with sourced domicile metrics in five languages (static, no backend).",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p . && vite build",
@@ -22,8 +22,8 @@
   },
   "dependencies": {
     "@fontsource/archivo": "^5.3.1",
-    "@fontsource/fraunces": "^5.3.2",
     "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/playfair-display": "^5.3.1",
     "d3-geo": "^3.1.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

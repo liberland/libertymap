@@ -1,14 +1,14 @@
 # LibertyMap roadmap
 
-v0.1 is static: bundled snapshot, no backend, no outbound actions. Everything below is **not built**. Items marked **backend** need a server, a database or authenticated users and cannot be done honestly as a static site.
+v0.2 is static: bundled archive snapshot, no backend, no outbound actions. Everything below is **not built**. Items marked **backend** need a server, a database or authenticated users and cannot be done honestly as a static site.
 
 ## Next (static, no backend)
 
-- **More countries.** Extend `PILOT` in `scripts/import-data.ts` (Slovakia, Estonia, Switzerland, Argentina, El Salvador, UAE first). WGI and IMF already cover them; the validator and UI need no change.
-- **More verified indicators per layer**, each after methodology and licence review: e.g. tax-revenue composition, judicial-efficiency statistics, civil-liberty datasets with redistributable licences. AI & Blockchain Governance stays empty until a dataset passes review.
-- **Liberland Global Footprint records**: add only entries with a primary source and a named reviewer; keep recognition, contact and event participation separate.
-- **More reform cards**, one at a time, each with primary-law citations and labelled inputs. No generated "Top 10".
-- Full Czech data texts (indicator descriptions, reform card) alongside the existing Czech UI.
+- **The video** in place of the placeholder image.
+- **Statutory tax rates** (personal income, corporate, VAT) per country, once a dataset with a redistributable licence is chosen; they matter most for choosing a domicile.
+- **Compare two countries** side by side.
+- **Connect to the Liberland archive** as the data source, producing `src/data/countries.json` in the same shape.
+- **Liberland Global Footprint records**: only entries with a primary source and a named reviewer.
 - Signed snapshot releases (hash of `snapshot-manifest.json` in the release notes).
 
 ## Later
