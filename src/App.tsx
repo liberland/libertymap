@@ -7,8 +7,7 @@ import { Globe, countries, englishName } from './components/Globe'
 import { CountryCard, YearBar } from './components/CountryCard'
 import { Countdown } from './components/Countdown'
 import shield from './assets/liberland-shield.png'
-import danube from './assets/liberland-danube.jpg'
-import liberlandMap from './assets/liberland-gornja-siga-map.jpg'
+import poster from './assets/libertymap-video-poster.jpg'
 
 const EXP = metricById('exp')
 
@@ -142,7 +141,7 @@ export default function App() {
         <section className="idea" data-theme="light">
           <div className="wrap idea-grid">
             <figure className="video" data-testid="video-placeholder">
-              <img src={danube} alt={t.videoAlt} width="1280" height="720" loading="lazy" />
+              <img src={poster} alt={t.videoAlt} width="1280" height="720" loading="lazy" />
               <figcaption><span className="play" aria-hidden="true" />{t.videoLabel}</figcaption>
             </figure>
             <div>
@@ -156,11 +155,7 @@ export default function App() {
         </section>
 
         <section className="davos" data-theme="dark">
-          <div className="wrap davos-grid">
-            <figure>
-              <img src={liberlandMap} alt={t.davosAlt} width="880" height="698" loading="lazy" />
-              <figcaption>{t.davosCaption}</figcaption>
-            </figure>
+          <div className="wrap davos-inner">
             <div>
               <p className="kicker">{t.davosKicker}</p>
               <h2>{t.davosTitle}</h2>
