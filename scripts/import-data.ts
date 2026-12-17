@@ -1,108 +1,84 @@
-// Reproducible importer for the LibertyMap snapshot.
-// Fetches only the pilot countries' series from official APIs, writes
-//   src/data/observations.json   (values, CI, year, per-value source URL)
-//   data/raw/*.json              (filtered upstream payloads, for audit)
-//   src/data/snapshot-manifest.json (URLs, retrieval time, SHA-256 of full upstream bodies, vintages)
+// Reproducible importer for the LibertyMap archive snapshot.
+// Fetches every country's latest value of five indicators from official APIs and writes
+//   src/data/countries.json          latest value + year per country and metric (the app reads only this)
+//   data/raw/upstream-filtered.json  the rows that were kept, for audit
+//   src/data/snapshot-manifest.json  URLs, retrieval time, SHA-256 of each upstream response, IMF vintage
 // Run: npm run import:data   (needs network access to api.worldbank.org and www.imf.org)
 import { createHash } from 'node:crypto'
-import { writeFileSync, readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { METRICS } from '../src/metrics.ts'
 
-const IMPORTER_VERSION = '0.1.0'
-const PILOT = ['CZE', 'SRB'] as const
-const YEARS = { from: 2019, to: 2025 } // annual series; years after `to` are WEO/FM projections and are not imported
-
-type Def = { id: string; source: 'wb-wgi' | 'imf-weo' | 'imf-fm'; code: string; ciCodes?: [string, string] }
-const defs: Def[] = JSON.parse(readFileSync(new URL('../src/data/indicators.json', import.meta.url), 'utf8')).indicators
+const IMPORTER_VERSION = '0.2.0'
+const YEARS = { from: 2019, to: 2025 } // IMF years after `to` are projections and are never imported
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex')
-async function get(url: string): Promise<{ body: string; json: unknown }> {
-  const r = await fetch(url, { headers: { accept: 'application/json', 'user-agent': 'libertymap-importer/0.1 (+static snapshot)' } })
+async function get(url: string) {
+  const r = await fetch(url, { headers: { accept: 'application/json', 'user-agent': 'libertymap-importer/0.2 (+static snapshot)' } })
   if (!r.ok) throw new Error(`${r.status} for ${url}`)
   const body = await r.text()
-  return { body, json: JSON.parse(body) }
+  return { body, json: JSON.parse(body) as unknown }
 }
 
-const manifest: { importerVersion: string; retrievedAt: string; requests: { url: string; sha256: string; bytes: number; meta?: unknown }[] } = {
-  importerVersion: IMPORTER_VERSION,
-  retrievedAt: new Date().toISOString(),
-  requests: [],
-}
-const observations: unknown[] = []
+const topo = JSON.parse(readFileSync(new URL('../src/data/world-110m.topo.json', import.meta.url), 'utf8'))
+const mapIds = new Set<string>(topo.objects.countries.geometries.map((g: { id: string }) => g.id))
+
+const manifest = { importerVersion: IMPORTER_VERSION, retrievedAt: new Date().toISOString(), requests: [] as { url: string; sha256: string; bytes: number; meta?: unknown }[], imfVintages: {} as Record<string, string> }
+type Cell = { y: number; v: number; est?: true }
+const countries: Record<string, { iso2?: string } & Record<string, Cell | string | undefined>> = {}
 const raw: Record<string, unknown> = {}
+const round = (v: number) => Math.round(v * 10) / 10
 
-// --- World Bank WGI (source 3) ---
-async function wb(code: string) {
-  const url = `https://api.worldbank.org/v2/country/${PILOT.join(';')}/indicator/${code}?format=json&source=3&date=${YEARS.from}:${YEARS.to}&per_page=500`
-  const { body, json } = await get(url)
-  const [meta, rows] = json as [{ lastupdated: string }, { countryiso3code: string; date: string; value: number | null }[]]
-  if (!Array.isArray(rows)) throw new Error(`Unexpected WB payload for ${code}: ${body.slice(0, 200)}`)
-  manifest.requests.push({ url, sha256: sha(body), bytes: body.length, meta: { lastupdated: meta.lastupdated } })
-  raw[code] = rows
-  const out = new Map<string, number | null>()
-  for (const r of rows) out.set(`${r.countryiso3code}:${r.date}`, r.value)
-  return out
-}
-
-// --- IMF DataMapper (WEO / Fiscal Monitor) ---
-async function imf(code: string) {
-  const url = `https://www.imf.org/external/datamapper/api/v1/${code}/${PILOT.join('/')}`
-  const { body, json } = await get(url)
-  const values = (json as { values?: Record<string, Record<string, Record<string, number>>> }).values?.[code]
-  if (!values) throw new Error(`Unexpected IMF payload for ${code}`)
-  manifest.requests.push({ url, sha256: sha(body), bytes: body.length })
-  const out = new Map<string, number | null>()
-  for (const iso of PILOT) {
-    raw[`${code}:${iso}`] = values[iso] ?? null
-    for (const [y, v] of Object.entries(values[iso] ?? {})) out.set(`${iso}:${y}`, v)
+for (const m of METRICS) {
+  if (m.source === 'wb-wgi' || m.source === 'wb-wdi') {
+    const url = `https://api.worldbank.org/v2/country/all/indicator/${m.code}?format=json&source=${m.source === 'wb-wgi' ? 3 : 2}&date=${m.from}:${YEARS.to}&per_page=20000`
+    const { body, json } = await get(url)
+    const [meta, rows] = json as [{ lastupdated: string }, { country: { id: string }; countryiso3code: string; date: string; value: number | null }[]]
+    if (!Array.isArray(rows)) throw new Error(`Unexpected WB payload for ${m.code}`)
+    manifest.requests.push({ url, sha256: sha(body), bytes: body.length, meta: { lastupdated: meta.lastupdated } })
+    const kept: unknown[] = []
+    for (const r of rows) {
+      const iso = r.countryiso3code
+      if (!mapIds.has(iso) || r.value == null) continue
+      const c = (countries[iso] ??= {})
+      const prev = c[m.id] as Cell | undefined
+      if (!prev || Number(r.date) > prev.y) { c[m.id] = { y: Number(r.date), v: round(r.value) }; kept.push(r) }
+    }
+    raw[m.code] = kept
+  } else {
+    const url = `https://www.imf.org/external/datamapper/api/v1/${m.code}`
+    const { body, json } = await get(url)
+    const values = (json as { values?: Record<string, Record<string, Record<string, number>>> }).values?.[m.code]
+    if (!values) throw new Error(`Unexpected IMF payload for ${m.code}`)
+    manifest.requests.push({ url, sha256: sha(body), bytes: body.length })
+    const kept: Record<string, unknown> = {}
+    for (const [iso, byYear] of Object.entries(values)) {
+      if (!mapIds.has(iso)) continue
+      const years = Object.keys(byYear).map(Number).filter((y) => y >= m.from && y <= YEARS.to && byYear[y] != null).sort((a, b) => b - a)
+      if (!years.length) continue
+      const y = years[0]
+      // The latest year of a vintage is often an IMF staff estimate; flag it instead of calling it observed.
+      ;(countries[iso] ??= {})[m.id] = { y, v: round(byYear[y]), ...(y >= YEARS.to ? { est: true as const } : {}) }
+      kept[iso] = { [y]: byYear[y] }
+    }
+    raw[m.code] = kept
   }
-  return out
 }
 
 const imfMeta = await get('https://www.imf.org/external/datamapper/api/v1/indicators')
-const imfIndicators = (imfMeta.json as { indicators: Record<string, { source: string; unit: string; 'last-modified': string }> }).indicators
-manifest.requests.push({ url: 'https://www.imf.org/external/datamapper/api/v1/indicators', sha256: sha(imfMeta.body), bytes: imfMeta.body.length })
-const vintages: Record<string, string> = {}
+const cat = (imfMeta.json as { indicators: Record<string, { source: string; 'last-modified': string }> }).indicators
+for (const m of METRICS.filter((m) => m.source !== 'wb-wgi')) manifest.imfVintages[m.code] = `${cat[m.code]?.source} (last modified ${cat[m.code]?.['last-modified']})`
 
-for (const d of defs) {
-  if (d.source === 'wb-wgi') {
-    const est = await wb(d.code)
-    const [loC, hiC] = d.ciCodes ?? []
-    const lo = loC ? await wb(loC) : undefined
-    const hi = hiC ? await wb(hiC) : undefined
-    for (const iso of PILOT) for (let y = YEARS.from; y <= YEARS.to; y++) {
-      const k = `${iso}:${y}`
-      const v = est.get(k)
-      observations.push({
-        iso3: iso, indicatorId: d.id, year: y,
-        value: v == null ? null : round(v),
-        ci90: lo?.get(k) != null && hi?.get(k) != null ? { lower: round(lo!.get(k)!), upper: round(hi!.get(k)!) } : null,
-        status: v == null ? 'missing' : 'observed',
-        sourceUrl: `https://api.worldbank.org/v2/country/${iso}/indicator/${d.code}?source=3&date=${y}&format=json`,
-      })
-    }
-  } else {
-    const m = imfIndicators[d.code]
-    if (!m) throw new Error(`IMF indicator ${d.code} missing from catalogue`)
-    vintages[d.code] = `${m.source} (last modified ${m['last-modified']})`
-    const s = await imf(d.code)
-    for (const iso of PILOT) for (let y = YEARS.from; y <= YEARS.to; y++) {
-      const v = s.get(`${iso}:${y}`)
-      observations.push({
-        iso3: iso, indicatorId: d.id, year: y,
-        value: v == null ? null : round(v),
-        ci90: null,
-        // The DataMapper API does not flag where actuals end per country; the most recent year of a vintage
-        // is often a staff estimate, so it is flagged rather than presented as an observation.
-        status: v == null ? 'missing' : y >= YEARS.to ? 'estimate' : 'observed',
-        sourceUrl: `https://www.imf.org/external/datamapper/${d.code}@${d.source === 'imf-weo' ? 'WEO' : 'FM'}/${iso}`,
-      })
-    }
-  }
-}
+// ISO 3166-1 alpha-2 for every shape, so the app can name countries in any language (Intl.DisplayNames).
+const wbc = await get('https://api.worldbank.org/v2/country?format=json&per_page=400')
+manifest.requests.push({ url: 'https://api.worldbank.org/v2/country?format=json&per_page=400', sha256: sha(wbc.body), bytes: wbc.body.length })
+const iso2: Record<string, string> = { TWN: 'TW', KOS: 'XK' }
+for (const c of (wbc.json as [unknown, { id: string; iso2Code: string }[]])[1]) if (/^[A-Z]{2}$/.test(c.iso2Code)) iso2[c.id] ??= c.iso2Code
+for (const id of mapIds) if (iso2[id]) (countries[id] ??= {}).iso2 = iso2[id]
 
-function round(v: number) { return Math.round(v * 100) / 100 }
-
-writeFileSync(new URL('../src/data/observations.json', import.meta.url), JSON.stringify({ observations }, null, 1) + '\n')
-writeFileSync(new URL('../data/raw/upstream-filtered.json', import.meta.url), JSON.stringify(raw, null, 1) + '\n')
-writeFileSync(new URL('../src/data/snapshot-manifest.json', import.meta.url), JSON.stringify({ ...manifest, imfVintages: vintages }, null, 2) + '\n')
-console.log(`Wrote ${observations.length} observations from ${manifest.requests.length} requests.`)
+const sorted = Object.fromEntries(Object.entries(countries).sort(([a], [b]) => a.localeCompare(b)))
+writeFileSync(new URL('../src/data/countries.json', import.meta.url), JSON.stringify({ countries: sorted }) + '\n')
+writeFileSync(new URL('../data/raw/upstream-filtered.json', import.meta.url), JSON.stringify(raw) + '\n')
+const mPath = new URL('../src/data/snapshot-manifest.json', import.meta.url)
+const prev = JSON.parse(readFileSync(mPath, 'utf8'))
+writeFileSync(mPath, JSON.stringify({ ...manifest, geometry: prev.geometry }, null, 2) + '\n')
+console.log(`Wrote ${Object.keys(sorted).length} countries from ${manifest.requests.length} requests.`)

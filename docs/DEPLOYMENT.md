@@ -17,9 +17,5 @@
 ## Why the same build works anywhere
 
 - `vite.config.ts` uses `base: './'`, so every asset URL is relative to `index.html` (root domain or any sub-path).
-- Routing is in the URL hash (`/#/CZE/rule-of-law`), so a refresh always requests `/` and GitHub Pages needs no 404 rewrite.
+- Routing is in the URL hash (`/#/CZE`), so a refresh always requests `/` and GitHub Pages needs no 404 rewrite.
 - `npm run build && npm run serve` still serves the build under `/libertymap/` locally, and the Playwright suite runs against that, which also proves sub-path safety.
-
-## Mailing list
-
-Set repository variable `VITE_SIGNUP_ENDPOINT` (or `VITE_SIGNUP_EMAIL`); the workflow passes it to the build. See README.

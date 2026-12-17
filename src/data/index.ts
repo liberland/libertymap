@@ -1,43 +1,38 @@
 import { z } from 'zod'
-import { Footprint, Indicator, Layer, Observation, Reform, Source, type LayerId } from '../schema.ts'
+import { Countries, Source, type Cell } from '../schema.ts'
+import { METRICS, type Metric, type MetricId } from '../metrics.ts'
 import sourcesRaw from './sources.json'
-import indicatorsRaw from './indicators.json'
-import observationsRaw from './observations.json'
-import layersRaw from './layers.json'
-import footprintRaw from './footprint.json'
+import countriesRaw from './countries.json'
 import manifestRaw from './snapshot-manifest.json'
-import reformRaw from './reforms/cze-building-permit.json'
-
-export const PILOT_ISO3 = ['CZE', 'SRB'] as const
 
 // Parsed (and therefore validated) at load: a malformed snapshot fails loudly instead of rendering wrong numbers.
 export const sources = z.array(Source).parse(sourcesRaw.sources)
-export const indicators = z.array(Indicator).parse(indicatorsRaw.indicators)
-export const observations = z.array(Observation).parse(observationsRaw.observations)
-export const layers = z.array(Layer).parse(layersRaw.layers)
-export const footprint = Footprint.parse(footprintRaw)
-export const reforms = [Reform.parse(reformRaw)]
-export const manifest = manifestRaw as { importerVersion: string; retrievedAt: string; imfVintages: Record<string, string>; geometry?: { url: string; retrievedAt: string } }
+export const data = Countries.parse(countriesRaw.countries)
+export const manifest = manifestRaw as { retrievedAt: string; importerVersion: string }
+export const sourceById = (id: string) => sources.find((s) => s.id === id)!
 
-export const sourceById = (id: string) => sources.find((s) => s.id === id)
-export const indicatorById = (id: string) => indicators.find((i) => i.id === id)
-export const indicatorsForLayer = (layer: LayerId) => indicators.filter((i) => i.layer === layer)
-export const layerById = (id: LayerId) => layers.find((l) => l.id === id)!
+export const cell = (iso3: string, id: MetricId): Cell | undefined => data[iso3]?.[id]
 
-/** Latest year with a non-missing value; if every year is missing, returns the latest missing record (so the UI can say "missing"). */
-export function latest(iso3: string, indicatorId: string): Observation | undefined {
-  const rows = observations.filter((o) => o.iso3 === iso3 && o.indicatorId === indicatorId).sort((a, b) => b.year - a.year)
-  return rows.find((o) => o.value !== null) ?? rows[0]
+/** 1 = best. Ties share a rank. Returns undefined when the country has no value. */
+const rankCache = new Map<MetricId, Map<string, number>>()
+export function rank(iso3: string, m: Metric): { rank: number; of: number } | undefined {
+  let ranks = rankCache.get(m.id)
+  if (!ranks) {
+    const key = (v: number) => (m.better === 'high' ? -v : m.better === 'near2' ? Math.abs(v - 2) : v)
+    const rows = Object.entries(data).filter(([, c]) => c[m.id]).map(([iso, c]) => [iso, key(c[m.id]!.v)] as const).sort((a, b) => a[1] - b[1])
+    ranks = new Map()
+    rows.forEach(([iso, k], i) => ranks!.set(iso, i > 0 && k === rows[i - 1][1] ? ranks!.get(rows[i - 1][0])! : i + 1))
+    rankCache.set(m.id, ranks)
+  }
+  const r = ranks.get(iso3)
+  return r ? { rank: r, of: ranks.size } : undefined
 }
 
-export function series(iso3: string, indicatorId: string): Observation[] {
-  return observations.filter((o) => o.iso3 === iso3 && o.indicatorId === indicatorId).sort((a, b) => a.year - b.year)
+/** Exact source of one value: the upstream page or API query for this country and series. */
+export function sourceUrl(iso3: string, m: Metric): string {
+  if (m.source === 'wb-wgi') return `https://api.worldbank.org/v2/country/${iso3}/indicator/${m.code}?source=3&format=json`
+  if (m.source === 'wb-wdi') return `https://data.worldbank.org/indicator/${m.code}?locations=${data[iso3]?.iso2 ?? ''}`
+  return `https://www.imf.org/external/datamapper/${m.code}@${m.source === 'imf-fm' ? 'FM' : 'WEO'}/${iso3}`
 }
 
-export function hasVerifiedData(iso3: string, layer?: LayerId): boolean {
-  if (layer === 'liberland-footprint') return footprint.records.some((r) => r.iso3 === iso3)
-  const ids = new Set((layer ? indicatorsForLayer(layer) : indicators).map((i) => i.id))
-  return observations.some((o) => o.iso3 === iso3 && ids.has(o.indicatorId) && o.value !== null)
-}
-
-export const reformFor = (iso3: string) => reforms.find((r) => r.iso3 === iso3)
+export const METRIC_LIST = METRICS
