@@ -66,7 +66,7 @@ git diff --stat src/data
 
 ## Images
 
-From the Liberland presentation materials: the escutcheon (nav), Liberland on the Danube from the air (video placeholder until the video exists) and the Gornja Siga map (Davos section). Replace `src/assets/liberland-danube.jpg` with a `<video>` in `App.tsx` when the video is ready.
+The escutcheon (nav) from the Liberland press kit, and a still of LibertyMap itself as the video placeholder (`src/assets/libertymap-video-poster.jpg`, rendered from the app). Replace it with a `<video>` in `App.tsx` when the video is ready.
 
 ## Publishing
 
