@@ -52,8 +52,10 @@ test('country card: Tax Freedom Day, nine metrics, sources on click', async ({ p
 })
 
 test('weak rule of law is flagged on the card', async ({ page }) => {
-  await page.goto('./?lang=en#/LBY')
+  await page.goto('./?lang=en#/AFG')
   await expect(page.getByTestId('weak-law-card')).toBeVisible()
+  await page.goto('./?lang=en#/LBY')
+  await expect(page.getByTestId('no-data')).toBeVisible()
   await page.goto('./?lang=en#/CHE')
   await expect(page.getByTestId('country-card')).toBeVisible()
   await expect(page.getByTestId('weak-law-card')).toHaveCount(0)

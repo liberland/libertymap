@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { checkSnapshot } from '../src/validate'
+import { data } from '../src/data'
 import { Cell } from '../src/schema'
 import { METRICS, dayToDate, level, metricById, taxFreedomDay } from '../src/metrics'
 import { remaining, DAVOS_TARGET } from '../src/engine/countdown'
@@ -41,6 +42,12 @@ describe('Tax Freedom Day', () => {
     expect(dayToDate(157).toISOString().slice(0, 10)).toBe('2025-06-06')
     expect(taxFreedomDay(0)).toBe(1)
     expect(taxFreedomDay(120)).toBe(365)
+  })
+
+  it('shows no date where spending is 100% of GDP or more (Libya)', () => {
+    expect(data.LBY.exp).toBeUndefined()
+    expect(data.LBY.rev).toBeDefined()
+    for (const c of Object.values(data)) if (c.exp) expect(c.exp.v).toBeLessThan(100)
   })
 
   it('colours by month: before April brightest, July or later darkest', () => {
