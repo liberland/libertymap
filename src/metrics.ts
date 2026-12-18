@@ -56,6 +56,10 @@ export function level(value: number, m: Metric): Level {
 }
 
 /** Day of the year (1–365) on which the country stops working for the state. */
+/** Spending at or above this share of GDP (e.g. Libya, IMF 2025 estimate: 101.7%) cannot be read as days worked for the state:
+ *  such values are treated as no data, so the country shows no Tax Freedom Day instead of a capped 31 December. */
+export const EXP_RELIABLE_BELOW = 100
+
 export const taxFreedomDay = (expenditurePctGdp: number) => Math.min(365, Math.max(1, Math.round((expenditurePctGdp / 100) * 365)))
 
 /** Day-of-year → a date in a common (non-leap) year, for display without a year. */

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { Countries, Source, type Cell } from '../schema.ts'
-import { METRICS, type Metric, type MetricId } from '../metrics.ts'
+import { EXP_RELIABLE_BELOW, METRICS, type Metric, type MetricId } from '../metrics.ts'
 import sourcesRaw from './sources.json'
 import countriesRaw from './countries.json'
 import manifestRaw from './snapshot-manifest.json'
@@ -8,6 +8,8 @@ import manifestRaw from './snapshot-manifest.json'
 // Parsed (and therefore validated) at load: a malformed snapshot fails loudly instead of rendering wrong numbers.
 export const sources = z.array(Source).parse(sourcesRaw.sources)
 export const data = Countries.parse(countriesRaw.countries)
+// Expenditure of 100% of GDP or more gives no meaningful Tax Freedom Day: drop it, so globe, ranking, search and card all show no data.
+for (const c of Object.values(data)) if (c.exp && c.exp.v >= EXP_RELIABLE_BELOW) delete c.exp
 export const manifest = manifestRaw as { retrievedAt: string; importerVersion: string }
 export const sourceById = (id: string) => sources.find((s) => s.id === id)!
 
