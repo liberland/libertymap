@@ -66,7 +66,7 @@ git diff --stat src/data
 
 ## Images
 
-The escutcheon (nav) from the Liberland press kit, and a still of LibertyMap itself as the video placeholder (`src/assets/libertymap-video-poster.jpg`, rendered from the app). Replace it with a `<video>` in `App.tsx` when the video is ready.
+The escutcheon (nav) from the Liberland press kit, and the LibertyMap intro video (`src/assets/libertymap-intro.mp4`, with a poster frame taken from it).
 
 ## Publishing
 

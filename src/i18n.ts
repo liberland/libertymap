@@ -49,7 +49,6 @@ export type Dict = {
   ideaKicker: string
   ideaTitle: string
   steps: [string, string][]
-  videoLabel: string
   videoAlt: string
   davosKicker: string
   davosTitle: string
@@ -112,8 +111,7 @@ const en: Dict = {
     ['Click a country', 'You see the date, how many days a year go to the state, and the world rank.'],
     ['Choose where to live', 'Nine more numbers on taxes, debt, inflation, wealth, rule of law and safety. Each one opens its source.'],
   ],
-  videoLabel: 'Video coming soon',
-  videoAlt: 'LibertyMap: the globe coloured by Tax Freedom Day, with Ireland open',
+  videoAlt: 'LibertyMap intro video',
   davosKicker: 'Davos 2027',
   davosTitle: 'First shown in Davos.',
   davosText: 'LibertyMap is a working prototype, not a finished product. It will be presented during the World Economic Forum, 18–22 January 2027.',
@@ -175,8 +173,7 @@ const cs: Dict = {
     ['Klikněte na zemi', 'Uvidíte datum, kolik dní v roce jde na stát, a pořadí ve světě.'],
     ['Vyberte si domov', 'Dalších devět čísel: daně, dluh, inflace, bohatství, právní stát a bezpečnost. Každé otevře svůj zdroj.'],
   ],
-  videoLabel: 'Video připravujeme',
-  videoAlt: 'LibertyMap: zeměkoule obarvená podle Dne daňové svobody, otevřené Irsko',
+  videoAlt: 'Úvodní video LibertyMap',
   davosKicker: 'Davos 2027',
   davosTitle: 'Poprvé ukážeme v Davosu.',
   davosText: 'LibertyMap je funkční prototyp, ne hotový produkt. Představíme ho během Světového ekonomického fóra, 18.–22. ledna 2027.',
@@ -238,8 +235,7 @@ const sr: Dict = {
     ['Kliknite na zemlju', 'Videćete datum, koliko dana u godini ide državi i mesto na svetskoj listi.'],
     ['Izaberite gde ćete živeti', 'Još devet brojeva: porezi, dug, inflacija, bogatstvo, vladavina prava i bezbednost. Svaki otvara svoj izvor.'],
   ],
-  videoLabel: 'Video uskoro',
-  videoAlt: 'LibertyMap: globus obojen prema Danu poreske slobode, otvorena Irska',
+  videoAlt: 'Uvodni video LibertyMap',
   davosKicker: 'Davos 2027',
   davosTitle: 'Prvi put u Davosu.',
   davosText: 'LibertyMap je funkcionalni prototip, a ne gotov proizvod. Predstavićemo ga tokom Svetskog ekonomskog foruma, 18–22. januara 2027.',
@@ -301,8 +297,7 @@ const hr: Dict = {
     ['Kliknite na zemlju', 'Vidjet ćete datum, koliko dana u godini ide državi i mjesto na svjetskoj ljestvici.'],
     ['Odaberite gdje živjeti', 'Još devet brojeva: porezi, dug, inflacija, bogatstvo, vladavina prava i sigurnost. Svaki otvara svoj izvor.'],
   ],
-  videoLabel: 'Video uskoro',
-  videoAlt: 'LibertyMap: globus obojen prema Danu porezne slobode, otvorena Irska',
+  videoAlt: 'Uvodni video LibertyMap',
   davosKicker: 'Davos 2027',
   davosTitle: 'Prvi put u Davosu.',
   davosText: 'LibertyMap je funkcionalni prototip, a ne gotov proizvod. Predstavit ćemo ga tijekom Svjetskog gospodarskog foruma, 18. – 22. siječnja 2027.',
@@ -364,8 +359,7 @@ const zh: Dict = {
     ['点击国家', '查看日期、一年中有多少天为政府工作，以及全球排名。'],
     ['选择居住地', '另外九项数据：税收、债务、通胀、财富、法治与安全。每项都可打开来源。'],
   ],
-  videoLabel: '视频即将推出',
-  videoAlt: 'LibertyMap：按税收自由日着色的地球，已打开爱尔兰',
+  videoAlt: 'LibertyMap 介绍视频',
   davosKicker: '达沃斯 2027',
   davosTitle: '首次亮相达沃斯。',
   davosText: 'LibertyMap 是一个可运行的原型，而非成品。我们将在2027年1月18日至22日世界经济论坛期间展示它。',
