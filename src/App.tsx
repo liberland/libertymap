@@ -7,7 +7,8 @@ import { Globe, countries, englishName } from './components/Globe'
 import { CountryCard, YearBar } from './components/CountryCard'
 import { Countdown } from './components/Countdown'
 import shield from './assets/liberland-shield.png'
-import poster from './assets/libertymap-video-poster.jpg'
+import intro from './assets/libertymap-intro.mp4'
+import introPoster from './assets/libertymap-intro-poster.jpg'
 
 const EXP = metricById('exp')
 
@@ -140,9 +141,8 @@ export default function App() {
 
         <section className="idea" data-theme="light">
           <div className="wrap idea-grid">
-            <figure className="video" data-testid="video-placeholder">
-              <img src={poster} alt={t.videoAlt} width="1280" height="720" loading="lazy" />
-              <figcaption><span className="play" aria-hidden="true" />{t.videoLabel}</figcaption>
+            <figure className="video" data-testid="video">
+              <video src={intro} poster={introPoster} aria-label={t.videoAlt} width="848" height="478" controls playsInline preload="metadata" />
             </figure>
             <div>
               <p className="kicker">{t.ideaKicker}</p>

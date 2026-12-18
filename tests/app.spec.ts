@@ -23,7 +23,7 @@ test('serves from /libertymap/ with globe, legend, countdown and images', async 
   expect(await page.locator('svg.globe path.land').count()).toBeGreaterThan(150)
   await expect(page.getByTestId('legend')).toContainText('Before April')
   await expect(page.getByTestId('weak-law-note')).toBeVisible()
-  await expect(page.getByTestId('video-placeholder')).toContainText('Video coming soon')
+  await expect(page.getByTestId('video').locator('video')).toHaveAttribute('src', /libertymap-intro.*\.mp4$/)
   for (const img of await page.locator('img').all()) expect(await img.evaluate((i: HTMLImageElement) => i.complete || i.loading === 'lazy')).toBe(true)
 })
 
