@@ -1,13 +1,15 @@
 // Visitor statistics. Both services are optional and switched on at build time (see docs/ANALYTICS.md):
 //   VITE_GOATCOUNTER  GoatCounter site code: cookieless page views, referrers, countries, and the public visitor counter.
-//   VITE_GA_ID        Google Analytics 4 measurement ID (G-…): loaded only after the visitor accepts it in the banner.
+//   VITE_GA_ID        Google Analytics 4 measurement ID (G-…) or Google Tag Manager container ID (GTM-…):
+//                     loaded only after the visitor accepts it in the banner.
 // With neither set (local builds, tests) nothing is loaded and no request leaves the page.
 
 const GA_ID = (import.meta.env.VITE_GA_ID as string | undefined)?.trim() || ''
 const GC_CODE = (import.meta.env.VITE_GOATCOUNTER as string | undefined)?.trim() || ''
 const CONSENT_KEY = 'libertymap-analytics-consent'
 
-export const gaEnabled = /^G-[A-Z0-9]+$/.test(GA_ID)
+export const gaEnabled = /^(G|GTM)-[A-Z0-9]+$/.test(GA_ID)
+const isGtm = GA_ID.startsWith('GTM-')
 export const gcEnabled = /^[a-z0-9-]+$/.test(GC_CODE)
 const gcBase = `https://${GC_CODE}.goatcounter.com`
 
@@ -47,8 +49,14 @@ function loadGa() {
   window.dataLayer = window.dataLayer || []
   window.gtag = function gtag() { window.dataLayer!.push(arguments) } // eslint-disable-line prefer-rest-params
   window.gtag('js', new Date())
-  window.gtag('config', GA_ID, { page_path: path() })
-  addScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`)
+  if (isGtm) {
+    // Tag Manager: the container decides which tags (GA4 etc.) fire; 'gtm.js' is the event its page-view triggers wait for.
+    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' })
+    addScript(`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GA_ID)}`)
+  } else {
+    window.gtag('config', GA_ID, { page_path: path() })
+    addScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`)
+  }
 }
 
 export function setConsent(c: Consent) {
@@ -67,7 +75,9 @@ export function initAnalytics() {
 export function trackCountry(iso3: string) {
   const p = `${location.pathname.replace(/\/$/, '')}/${iso3}`
   window.goatcounter?.count?.({ path: p, title: iso3 })
-  if (gaLoaded) window.gtag?.('event', 'page_view', { page_path: p, page_title: `LibertyMap · ${iso3}`, country_code: iso3 })
+  if (!gaLoaded) return
+  if (isGtm) window.dataLayer!.push({ event: 'country_view', page_path: p, page_title: `LibertyMap · ${iso3}`, country_code: iso3 })
+  else window.gtag?.('event', 'page_view', { page_path: p, page_title: `LibertyMap · ${iso3}`, country_code: iso3 })
 }
 
 /** Total visitors from GoatCounter's public counter, or null when it is off or unreachable. */

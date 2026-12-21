@@ -29,7 +29,8 @@ jobs:
       - run: npm run build
         env:
           # Optional analytics, set under Settings → Secrets and variables → Actions → Variables (see docs/ANALYTICS.md).
-          VITE_GA_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          # Liberland's Google Tag Manager container unless the variable overrides it.
+          VITE_GA_ID: ${{ vars.GA_MEASUREMENT_ID || 'GTM-TCXXVCS5' }}
           VITE_GOATCOUNTER: ${{ vars.GOATCOUNTER_CODE }}
       - uses: actions/upload-pages-artifact@v3
         with:
