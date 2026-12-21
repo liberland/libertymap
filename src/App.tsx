@@ -6,6 +6,8 @@ import { LEVEL_COLOURS, NO_DATA_COLOUR, RANKING_LAW_MIN, WEAK_LAW_BELOW, dayToDa
 import { Globe, countries, englishName } from './components/Globe'
 import { CountryCard, YearBar } from './components/CountryCard'
 import { Countdown } from './components/Countdown'
+import { ConsentBanner, VisitorCount } from './components/Analytics'
+import { trackCountry } from './analytics'
 import shield from './assets/liberland-shield.png'
 import intro from './assets/libertymap-intro.mp4'
 import introPoster from './assets/libertymap-intro-poster.jpg'
@@ -33,6 +35,7 @@ export default function App() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  useEffect(() => { if (selected) trackCountry(selected) }, [selected])
   useEffect(() => { document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : lang === 'zh' ? 'zh-Hans' : lang; document.title = `LibertyMap · ${t.tfd}` }, [lang, t])
 
   const setLang = (l: Lang) => { setLangState(l); localStorage.setItem('libertymap.lang', l) }
@@ -174,8 +177,10 @@ export default function App() {
             <p>{t.method}</p>
           </details>
           <p className="small">{t.disclaimer}</p>
+          <VisitorCount />
         </div>
       </footer>
+      <ConsentBanner />
     </I18n.Provider>
   )
 }

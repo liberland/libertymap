@@ -70,4 +70,4 @@ The escutcheon (nav) from the Liberland press kit, and the LibertyMap intro vide
 
 ## Publishing
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Next steps: [ROADMAP.md](ROADMAP.md).
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Visitor statistics (GoatCounter, Google Analytics): [docs/ANALYTICS.md](docs/ANALYTICS.md). Next steps: [ROADMAP.md](ROADMAP.md).

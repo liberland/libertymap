@@ -57,6 +57,11 @@ export type Dict = {
   aboutText: (date: string) => string
   method: string
   disclaimer: string
+  visitors: (n: string) => string
+  consentText: string
+  consentAccept: string
+  consentDecline: string
+  privacySettings: string
 }
 
 const en: Dict = {
@@ -119,6 +124,11 @@ const en: Dict = {
   aboutText: (d) => `Archive snapshot of ${d}. Sources: IMF Fiscal Monitor and World Economic Outlook (October 2026), World Bank Worldwide Governance Indicators (2025 edition) and World Development Indicators. Annual data, not real-time. A missing value is shown as missing, never as zero.`,
   method: 'Tax Freedom Day = general government expenditure as a share of GDP × 365, computed by LibertyMap the same way for every country. Spending is used rather than taxes alone, because deficits are future taxes. The latest IMF year may be a staff estimate.',
   disclaimer: 'Independent prototype. Institutions are named only as data sources. Borders on the map imply no position on the status of any territory.',
+  visitors: (n) => `${n} visitors so far`,
+  consentText: 'May we use Google Analytics to see how people find LibertyMap? It sets cookies. A cookieless visit counter runs either way and stores nothing about you.',
+  consentAccept: 'Accept',
+  consentDecline: 'Decline',
+  privacySettings: 'Analytics settings',
 }
 
 const cs: Dict = {
@@ -181,6 +191,11 @@ const cs: Dict = {
   aboutText: (d) => `Snímek archivu ze dne ${d}. Zdroje: MMF Fiscal Monitor a World Economic Outlook (říjen 2026), Světová banka Worldwide Governance Indicators (vydání 2025) a World Development Indicators. Roční data, ne v reálném čase. Chybějící hodnota je uvedena jako chybějící, nikdy jako nula.`,
   method: 'Den daňové svobody = výdaje veřejných rozpočtů jako podíl HDP × 365, spočítané LibertyMap pro každou zemi stejně. Počítá se z výdajů, ne jen z daní, protože schodky jsou budoucí daně. Poslední rok MMF může být odhad.',
   disclaimer: 'Nezávislý prototyp. Instituce jsou uvedeny jen jako zdroje dat. Hranice na mapě nevyjadřují postoj k postavení žádného území.',
+  visitors: (n) => `Dosud ${n} návštěvníků`,
+  consentText: 'Smíme použít Google Analytics, abychom viděli, jak lidé LibertyMap nacházejí? Ukládá cookies. Počítadlo návštěv bez cookies běží v každém případě a nic o vás neukládá.',
+  consentAccept: 'Povolit',
+  consentDecline: 'Odmítnout',
+  privacySettings: 'Nastavení analytiky',
 }
 
 const sr: Dict = {
@@ -243,6 +258,11 @@ const sr: Dict = {
   aboutText: (d) => `Snimak arhive od ${d}. Izvori: MMF Fiscal Monitor i World Economic Outlook (oktobar 2026), Svetska banka Worldwide Governance Indicators (izdanje 2025) i World Development Indicators. Godišnji podaci, ne u realnom vremenu. Vrednost koja nedostaje prikazana je kao nedostajuća, nikada kao nula.`,
   method: 'Dan poreske slobode = javni rashodi kao udeo u BDP-u × 365, koje LibertyMap izračunava na isti način za svaku zemlju. Koriste se rashodi, a ne samo porezi, jer su deficiti budući porezi. Poslednja godina MMF-a može biti procena.',
   disclaimer: 'Nezavisni prototip. Institucije se navode samo kao izvori podataka. Granice na mapi ne izražavaju stav o statusu bilo koje teritorije.',
+  visitors: (n) => `Do sada ${n} posetilaca`,
+  consentText: 'Da li smemo da koristimo Google Analytics da vidimo kako ljudi pronalaze LibertyMap? Postavlja kolačiće. Brojač poseta bez kolačića radi u svakom slučaju i ne čuva ništa o vama.',
+  consentAccept: 'Prihvati',
+  consentDecline: 'Odbij',
+  privacySettings: 'Podešavanja analitike',
 }
 
 const hr: Dict = {
@@ -305,6 +325,11 @@ const hr: Dict = {
   aboutText: (d) => `Snimka arhive od ${d}. Izvori: MMF Fiscal Monitor i World Economic Outlook (listopad 2026.), Svjetska banka Worldwide Governance Indicators (izdanje 2025.) i World Development Indicators. Godišnji podaci, ne u stvarnom vremenu. Vrijednost koja nedostaje prikazana je kao nedostajuća, nikada kao nula.`,
   method: 'Dan porezne slobode = javni rashodi kao udio u BDP-u × 365, koje LibertyMap izračunava na isti način za svaku zemlju. Koriste se rashodi, a ne samo porezi, jer su deficiti budući porezi. Posljednja godina MMF-a može biti procjena.',
   disclaimer: 'Neovisni prototip. Institucije su navedene samo kao izvori podataka. Granice na karti ne izražavaju stav o statusu bilo kojeg područja.',
+  visitors: (n) => `Do sada ${n} posjetitelja`,
+  consentText: 'Smijemo li koristiti Google Analytics da vidimo kako ljudi pronalaze LibertyMap? Postavlja kolačiće. Brojač posjeta bez kolačića radi u svakom slučaju i ne sprema ništa o vama.',
+  consentAccept: 'Prihvati',
+  consentDecline: 'Odbij',
+  privacySettings: 'Postavke analitike',
 }
 
 const zh: Dict = {
@@ -367,6 +392,11 @@ const zh: Dict = {
   aboutText: (d) => `存档快照日期：${d}。来源：国际货币基金组织《财政监测报告》和《世界经济展望》（2026年10月）、世界银行全球治理指标（2025年版）及世界发展指标。年度数据，非实时。缺失值显示为缺失，绝不显示为零。`,
   method: '税收自由日 = 广义政府支出占 GDP 的比例 × 365，由 LibertyMap 对每个国家用同一方法计算。之所以用支出而不只用税收，是因为赤字就是未来的税。IMF 最新年份可能是估计值。',
   disclaimer: '独立原型。所列机构仅作为数据来源。地图边界不代表对任何领土地位的立场。',
+  visitors: (n) => `迄今 ${n} 位访客`,
+  consentText: '我们可以使用 Google Analytics 了解用户如何找到 LibertyMap 吗？它会设置 Cookie。无论如何，都会运行一个不使用 Cookie 的访问计数器，不保存任何关于您的信息。',
+  consentAccept: '接受',
+  consentDecline: '拒绝',
+  privacySettings: '分析设置',
 }
 
 export const dictionaries: Record<Lang, Dict> = { en, cs, sr, hr, zh }

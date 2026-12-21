@@ -97,3 +97,13 @@ test('mobile: no horizontal overflow and the card comes into view', async ({ pag
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 })
+
+test('without analytics configured, no banner, no counter and no third-party requests', async ({ page }) => {
+  const external: string[] = []
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost')) external.push(r.url()) })
+  await page.goto('./?lang=en#/CHE')
+  await expect(page.getByTestId('country-card')).toBeVisible()
+  await expect(page.getByTestId('consent')).toHaveCount(0)
+  await expect(page.getByTestId('visitors')).toHaveCount(0)
+  expect(external.filter((u) => !u.startsWith('data:'))).toEqual([])
+})
